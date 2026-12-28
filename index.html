@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#05070a">
+<title>Fronx Delta Cluster</title>
+<link href="https://fonts.googleapis.com/css2?family=Saira:ital,wght@0,400;0,600;1,700&display=swap" rel="stylesheet">
+<style>
+:root{--a:#1e9bff;--r:#ff2d3d;--t:#eef4fb;--m:#8793a5;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#05070a;color:var(--t);font-family:Saira,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+body[data-theme=red]{--a:#ff3b30;--r:#ffc533}
+body[data-theme=teal]{--a:#00d9c0}
+body[data-theme=amber]{--a:#ffaa1d}
+#app{height:100vh;height:100dvh;display:grid;gap:1.2vmin;padding:max(1.2vmin,env(safe-area-inset-top)) max(1.2vmin,env(safe-area-inset-right)) max(1.2vmin,env(safe-area-inset-bottom)) max(1.2vmin,env(safe-area-inset-left));grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);grid-template-areas:"top top top" "left mid right" "bar bar bar"}
+header{grid-area:top;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:clamp(12px,3.2vmin,20px);color:var(--m);border-bottom:1px solid var(--a);padding-bottom:.6vmin}
+header b{color:var(--t);font-style:italic}
+#gps i{display:inline-block;width:.7em;height:.7em;border-radius:50%;background:var(--r);margin-right:.4em}
+.col{display:grid;gap:1.2vmin;min-height:0}
+#left{grid-area:left;grid-template-rows:1fr 1fr}
+#right{grid-area:right;grid-template-rows:repeat(4,1fr)}
+.p{background:linear-gradient(145deg,#1b222dcc,#0c1016cc);border:1px solid #ffffff17;border-top-color:#ffffff33;border-radius:2vmin;padding:1vmin 2vmin;min-height:0;display:flex;flex-direction:column;justify-content:center;position:relative}
+.p span,.p small{color:var(--m);font-size:clamp(11px,2.8vmin,18px)}
+.p strong{font-size:clamp(22px,8vmin,62px);line-height:1.05;font-weight:600;white-space:nowrap}
+.p strong small{margin-left:.3em}
+.dial{flex-direction:row;align-items:center;justify-content:space-between;gap:1vmin}
+.dial svg{height:100%;max-height:100%;width:52%;min-height:0}
+.dial strong{font-size:clamp(18px,6vmin,46px);display:block}
+#mid{grid-area:mid;position:relative;min-height:0}
+#mid svg{position:absolute;inset:0;width:100%;height:100%}
+.arc{fill:none;stroke-width:13;stroke-linecap:butt}
+#fill{stroke:var(--a);stroke-dasharray:0 100;filter:drop-shadow(0 0 5px var(--a))}
+#spd{font:italic 700 92px Saira,sans-serif;fill:var(--t);text-anchor:middle}
+.lab{fill:var(--m);font-size:14px;text-anchor:middle}
+.over #fill{stroke:var(--r);filter:drop-shadow(0 0 8px var(--r))}
+.over #spd{fill:var(--r)}
+#msg{position:absolute;left:0;right:0;bottom:0;text-align:center;background:#1a0b0fee;border:1px solid var(--r);border-radius:1.5vmin;padding:1vmin;font-size:clamp(12px,3vmin,18px)}
+#msg:empty{display:none}
+footer{grid-area:bar;display:flex;gap:1vmin}
+button{flex:1;min-height:44px;background:#141a23;color:var(--t);border:1px solid #ffffff26;border-radius:1.5vmin;font:600 clamp(12px,3.2vmin,19px) Saira,sans-serif;cursor:pointer}
+button:active{background:var(--a);color:#000}
+button:focus-visible{outline:2px solid var(--a)}
+#go{flex:1.6;border-color:var(--a);box-shadow:inset 0 -3px var(--a)}
+#night{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .4s}
+body.night #night{opacity:.48}
+@media(orientation:portrait){
+#app{height:auto;min-height:100dvh;grid-template:auto 90vw auto auto auto/1fr 1fr;grid-template-areas:"top top" "mid mid" "left right" "bar bar"}
+.col .p{min-height:88px}.dial svg{width:45%}footer{flex-wrap:wrap}button{flex-basis:28%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><b>Fronx Delta</b><span id="clock">--:--</span><span id="gps"><i id="dot"></i><span id="gpsText">Searching for GPS</span></span></header>
+<div class="col" id="left">
+ <div class="p dial">
+  <svg viewBox="-50 -50 100 100" role="img" aria-label="Compass">
+   <circle r="46" fill="none" stroke="#ffffff26" stroke-width="2"/>
+   <g id="rose" fill="#eef4fb" font-size="14" text-anchor="middle" style="transition:transform .6s">
+    <text y="-30" style="fill:var(--r)">N</text><text x="35" y="5">E</text><text y="40">S</text><text x="-35" y="5">W</text></g>
+   <path d="M0-49 6-39H-6Z" style="fill:var(--a)"/>
+  </svg>
+  <div><span>Heading</span><strong id="head">--</strong><small id="headNote">Drive to read</small></div>
+ </div>
+ <div class="p dial">
+  <svg viewBox="-50 -50 100 100" role="img" aria-label="G-force">
+   <g fill="none" stroke="#ffffff26"><circle r="45"/><circle r="22.5"/><path d="M-45 0H45M0-45V45"/></g>
+   <circle id="ball" r="6" style="fill:var(--a);transition:transform .8s"/>
+  </svg>
+  <div><span>G-force (approx.)</span><strong id="g">--</strong><small id="gPeak">Peak 0.00</small></div>
+ </div>
+</div>
+<main id="mid">
+ <svg viewBox="0 0 320 300" role="img" aria-label="Speedometer">
+  <path class="arc" stroke="#1b222d" d="M60.7 249.3A140 140 0 1 1 259.3 249.3"/>
+  <path class="arc" id="fill" pathLength="100" d="M60.7 249.3A140 140 0 1 1 259.3 249.3"/>
+  <g id="ticks"></g>
+  <line id="mark" stroke="#ff2d3d" stroke-width="4"/>
+  <text id="spd" x="160" y="180">--</text>
+  <text class="lab" x="160" y="208" style="font-size:20px">km/h</text>
+  <text class="lab" id="src" x="160" y="234">Waiting for GPS</text>
+  <text class="lab" id="limTxt" x="160" y="282"></text>
+ </svg>
+ <div id="msg" role="alert"></div>
+</main>
+<div class="col" id="right">
+ <div class="p"><span>Trip A</span><strong><b id="dist">0.00</b><small>km</small></strong></div>
+ <div class="p"><span>Maximum speed</span><strong><b id="max">0</b><small>km/h</small></strong></div>
+ <div class="p"><span>Average speed</span><strong><b id="avg">0</b><small>km/h</small></strong></div>
+ <div class="p"><span>Driving time</span><strong id="time">0:00:00</strong></div>
+</div>
+<footer>
+ <button id="go">Start trip</button><button id="reset">Reset</button>
+ <button id="down">Limit −</button><button id="up">Limit +</button>
+ <button id="theme">Theme</button><button id="nm">Night</button>
+ <button id="full">Full screen</button><button id="retry">Retry GPS</button>
+</footer>
+</div>
+<div id="night"></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const KEY="fronxCluster";
+let S={dist:0,time:0,max:0,peak:0,limit:80,theme:"blue",night:false};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+let running=false,watch=null,last=null,anchor=null,fixAt=0,speed=null,shown=0,anim=0,rose=0,audio=null,beepAt=0,lock=null,armed=0;
+
+// Gauge ticks, 0 to 200 km/h over 270 degrees
+const polar=(v,r)=>{const a=(135+v/200*270)*Math.PI/180;return[160+r*Math.cos(a),150+r*Math.sin(a)]};
+let ticks="";
+for(let v=0;v<=200;v+=10){
+ const[x1,y1]=polar(v,131),[x2,y2]=polar(v,v%40?125:120);
+ ticks+=`<path d="M${x1} ${y1}L${x2} ${y2}" stroke="#eef4fb" opacity=".6" stroke-width="${v%40?1:2.5}"/>`;
+ if(v%40==0){const[x,y]=polar(v,104);ticks+=`<text class="lab" x="${x}" y="${y+5}">${v}</text>`}
+}
+$("ticks").innerHTML=ticks;
+
+function meters(a,b){
+ const R=6371000,d=Math.PI/180,
+ h=Math.sin((b.latitude-a.latitude)*d/2)**2+Math.cos(a.latitude*d)*Math.cos(b.latitude*d)*Math.sin((b.longitude-a.longitude)*d/2)**2;
+ return 2*R*Math.asin(Math.sqrt(h));
+}
+
+function onFix(p){
+ const c=p.coords,t=p.timestamp,acc=c.accuracy;
+ const dt=last?(t-last.t)/1000:0;
+ if(last&&dt<=0)return;
+ const cont=last&&dt<5;
+ let v=null,src="Speed unavailable";
+ if(c.speed!=null&&c.speed>=0){v=c.speed;src="GPS speed"}
+ else if(cont&&acc<=25){
+  const d=meters(last.c,c);
+  v=d<Math.max(3,acc*.3)?0:d/dt;src="Estimated from position";
+ }
+ if(v!=null&&(v>70||acc>60)){v=null;src="Signal too weak for speed"}
+ if(v!=null&&v<.6)v=0;
+
+ // Heading only when actually moving
+ let h=null;
+ if(v>1.4&&c.heading!=null&&!isNaN(c.heading))h=c.heading;
+ if(h!=null){
+  rose+=((-h-rose)%360+540)%360-180;
+  $("rose").style.transform=`rotate(${rose}deg)`;
+  $("head").textContent=["N","NE","E","SE","S","SW","W","NW"][Math.round(h/45)%8]+" "+Math.round(h)+"°";
+  $("headNote").textContent="GPS course";
+ }else $("headNote").textContent=$("head").textContent=="--"?"Drive to read":"Last known";
+
+ // G from change in GPS speed and course, independent of how the phone is mounted
+ if(cont&&v!=null&&last.v!=null&&acc<=25&&dt>=.5){
+  const lon=(v-last.v)/dt/9.81;
+  let lat=0;
+  if(h!=null&&last.h!=null&&v>3)lat=v*((h-last.h+540)%360-180)*Math.PI/180/dt/9.81;
+  const g=Math.hypot(lon,lat);
+  if(g<1.3){
+   $("g").textContent=g.toFixed(2);
+   $("ball").style.transform=`translate(${Math.max(-1,Math.min(1,lat))*-40}px,${Math.max(-1,Math.min(1,lon))*40}px)`;
+   if(running)S.peak=Math.max(S.peak,g);
+  }
+ }else $("g").textContent="--";
+
+ // Trip distance: ignore jitter, jumps and signal gaps
+ if(!running||!cont)anchor=null;
+ if(running&&acc<=30){
+  if(!anchor)anchor={c,t};
+  else{
+   const d=meters(anchor.c,c);
+   if(d/((t-anchor.t)/1000)>70)anchor={c,t};
+   else if(v===0)anchor={c,t};
+   else if(d>Math.max(5,acc*.5)){S.dist+=d;anchor={c,t}}
+  }
+  if(v!=null&&acc<=25)S.max=Math.max(S.max,v*3.6);
+ }
+
+ last={c,t,v,h};
+ fixAt=performance.now();speed=v==null?null:v*3.6;
+ $("src").textContent=src;
+ $("msg").textContent="";
+ const q=acc<=10?["Strong","#2ee67a"]:acc<=30?["Fair","#ffb020"]:["Weak","#ff2d3d"];
+ $("gpsText").textContent=`${q[0]} ±${Math.round(acc)} m`;
+ $("dot").style.background=q[1];
+ draw();
+}
+
+function lost(text,msg){
+ speed=null;last=anchor=null;
+ $("gpsText").textContent=text;$("dot").style.background="var(--r)";
+ $("src").textContent="Speed unavailable";$("g").textContent="--";
+ $("msg").textContent=msg;draw();
+}
+
+function startGPS(){
+ if(watch!=null)navigator.geolocation.clearWatch(watch);
+ watch=null;
+ if(!window.isSecureContext)return lost("GPS blocked","Open this page over https:// to use GPS.");
+ if(!navigator.geolocation)return lost("No GPS","This browser does not support location.");
+ $("gpsText").textContent="Searching for GPS";
+ watch=navigator.geolocation.watchPosition(onFix,e=>{
+  if(e.code==1)lost("Permission denied","Allow location for this site in browser settings (precise location on), then tap Retry GPS.");
+  else if(performance.now()-fixAt>6000)lost("No signal","GPS signal unavailable. Move under open sky.");
+ },{enableHighAccuracy:true,maximumAge:0,timeout:10000});
+}
+
+function animate(){
+ const target=speed||0;
+ shown+=(target-shown)*.18;
+ const done=Math.abs(target-shown)<.3;
+ if(done)shown=target;
+ $("spd").textContent=speed==null?"--":Math.round(shown);
+ $("fill").style.strokeDasharray=`${speed==null?0:Math.min(shown/2,100)} 100`;
+ anim=done?0:requestAnimationFrame(animate);
+}
+
+function draw(){
+ if(!anim)anim=requestAnimationFrame(animate);
+ $("dist").textContent=(S.dist/1000).toFixed(2);
+ $("max").textContent=Math.round(S.max);
+ $("avg").textContent=S.time>5?Math.round(S.dist/S.time*3.6):0;
+ const s=Math.floor(S.time);
+ $("time").textContent=`${Math.floor(s/3600)}:${String(Math.floor(s/60)%60).padStart(2,0)}:${String(s%60).padStart(2,0)}`;
+ $("gPeak").textContent="Peak "+S.peak.toFixed(2);
+ const over=S.limit>0&&speed!=null&&speed>S.limit;
+ $("mid").classList.toggle("over",over);
+ $("limTxt").textContent=!S.limit?"Speed warning off":over?`Slow down, over ${S.limit} km/h`:`Warning at ${S.limit} km/h`;
+ if(S.limit){const[a,b]=polar(S.limit,149),[c,d]=polar(S.limit,130);
+  Object.entries({x1:a,y1:b,x2:c,y2:d}).forEach(([k,v])=>$("mark").setAttribute(k,v))}
+ $("mark").style.display=S.limit?"":"none";
+ if(over)beep();
+}
+
+function beep(){
+ if(!audio||performance.now()-beepAt<3000)return;
+ beepAt=performance.now();
+ const o=audio.createOscillator(),g=audio.createGain();
+ o.frequency.value=880;g.gain.value=.25;
+ o.connect(g).connect(audio.destination);
+ o.start();o.stop(audio.currentTime+.25);
+}
+
+async function wake(){
+ try{if(running&&navigator.wakeLock)lock=await navigator.wakeLock.request("screen")}catch(e){}
+}
+
+// Clock, trip timer and stale-signal check
+let prev=performance.now(),saved=prev;
+setInterval(()=>{
+ const now=performance.now(),dt=Math.min((now-prev)/1000,2);prev=now;
+ if(fixAt&&now-fixAt>6000&&speed!=null)lost("Signal lost","GPS signal lost. Trip pauses counting until it returns.");
+ if(running&&speed!=null)S.time+=dt;
+ $("clock").textContent=new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+ if(now-saved>3000){save();saved=now}
+ draw();
+},500);
+
+$("go").onclick=()=>{
+ running=!running;anchor=null;
+ $("go").textContent=running?"Pause trip":"Resume trip";
+ if(running)wake();else if(lock){lock.release();lock=null}
+ save();
+};
+$("reset").onclick=()=>{
+ const b=$("reset");
+ if(!armed){b.textContent="Tap to confirm";armed=setTimeout(()=>{armed=0;b.textContent="Reset"},3000);return}
+ clearTimeout(armed);armed=0;b.textContent="Reset";
+ S.dist=S.time=S.max=S.peak=0;anchor=null;
+ if(!running)$("go").textContent="Start trip";
+ save();draw();
+};
+const limit=d=>{S.limit=Math.max(0,Math.min(180,S.limit+d));save();draw()};
+$("down").onclick=()=>limit(-10);
+$("up").onclick=()=>limit(10);
+function look(){document.body.dataset.theme=S.theme;document.body.classList.toggle("night",S.night)}
+$("theme").onclick=()=>{const t=["blue","red","teal","amber"];S.theme=t[(t.indexOf(S.theme)+1)%4];look();save()};
+$("nm").onclick=()=>{S.night=!S.night;look();save()};
+$("full").onclick=async()=>{
+ const d=document.documentElement;
+ try{
+  if(document.fullscreenElement)await document.exitFullscreen();
+  else{await d.requestFullscreen();await screen.orientation.lock("landscape")}
+ }catch(e){
+  if(!d.requestFullscreen)$("msg").textContent="On iPhone: Share, then Add to Home Screen, and open it from there.";
+ }
+};
+$("retry").onclick=startGPS;
+document.addEventListener("click",()=>{
+ const A=window.AudioContext||window.webkitAudioContext;
+ if(!audio&&A)audio=new A();
+ if(audio&&audio.state!="running")audio.resume();
+});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)save();else wake()});
+addEventListener("pagehide",save);
+look();
+if(S.dist||S.time)$("go").textContent="Resume trip";
+draw();startGPS();
+</script>
+</body>
+</html>
